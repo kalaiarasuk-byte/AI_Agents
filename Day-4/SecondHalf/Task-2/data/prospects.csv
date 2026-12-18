@@ -1,0 +1,12 @@
+
+company,contact_name,email,industry,size
+Acme,John Smith,john@acme.com,Technology,500
+Zoho,David Raj,david@zoho.com,Software,1000
+Freshworks,Arun Kumar,arun@freshworks.com,SaaS,800
+Infosys,Priya Sharma,priya@infosys.com,IT Services,5000
+TCS,Ravi Kumar,ravi@tcs.com,IT Services,10000
+Wipro,Meena Das,meena@wipro.com,IT Services,7000
+HCL,Anand Kumar,anand@hcl.com,Technology,6000
+Tech Mahindra,Karthik Raj,karthik@techmahindra.com,IT Services,4000
+Google,Sarah Lee,sarah@google.com,Technology,50000
+Microsoft,James Peter,james@microsoft.com,Software,20000

@@ -1,0 +1,24 @@
+-- CRM records
+SELECT * FROM crm_activities;
+
+-- Total CRM records
+SELECT COUNT(*) FROM crm_activities;
+
+-- Duplicate check
+SELECT prospect_id, run_id, COUNT(*)
+FROM crm_activities
+GROUP BY prospect_id, run_id
+HAVING COUNT(*) > 1;
+
+-- Email statuses
+SELECT company, status
+FROM email_drafts;
+
+-- Approval decisions
+SELECT *
+FROM approval_decisions;
+
+-- Audit trail
+SELECT *
+FROM audit_trail
+WHERE run_id = 'run_2026_001';

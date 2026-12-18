@@ -1,0 +1,49 @@
+
+{
+  "_no_result": ["Microsoft"],
+  "Acme": {
+    "news": ["Acme announced business expansion."],
+    "products": ["Acme CRM", "Acme Analytics"],
+    "pain_points": ["Manual customer follow-ups", "Slow sales reporting"]
+  },
+  "Zoho": {
+    "news": ["Zoho continues expanding its business software products."],
+    "products": ["Zoho CRM", "Zoho Books"],
+    "pain_points": ["Customer data management", "Sales workflow automation"]
+  },
+  "Freshworks": {
+    "news": ["Freshworks is expanding its software solutions."],
+    "products": ["Freshdesk", "Freshsales"],
+    "pain_points": ["Customer support automation", "Sales workflow management"]
+  },
+  "Infosys": {
+    "news": ["Infosys continues its digital transformation initiatives."],
+    "products": ["IT consulting", "Digital services"],
+    "pain_points": ["Process automation", "Enterprise workflow management"]
+  },
+  "TCS": {
+    "news": ["TCS continues expanding its technology services."],
+    "products": ["IT consulting", "Enterprise solutions"],
+    "pain_points": ["Business process automation", "Customer data management"]
+  },
+  "Wipro": {
+    "news": ["Wipro focuses on technology and digital services."],
+    "products": ["Cloud services", "IT consulting"],
+    "pain_points": ["Workflow automation", "Operational efficiency"]
+  },
+  "HCL": {
+    "news": ["HCL continues developing technology services."],
+    "products": ["Engineering services", "Cloud solutions"],
+    "pain_points": ["IT workflow management", "Process automation"]
+  },
+  "Tech Mahindra": {
+    "news": ["Tech Mahindra continues expanding digital services."],
+    "products": ["Digital transformation", "IT solutions"],
+    "pain_points": ["Customer management", "Sales process automation"]
+  },
+  "Google": {
+    "news": ["Google continues developing technology products."],
+    "products": ["Google Cloud", "Google Workspace"],
+    "pain_points": ["Business workflow management", "Data integration"]
+  }
+}

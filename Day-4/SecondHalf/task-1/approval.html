@@ -1,0 +1,286 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sales Outreach Approval</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            padding: 25px;
+        }
+
+        h1 {
+            color: #172554;
+        }
+
+        .draft-card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        .status {
+            font-weight: bold;
+            color: #b45309;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            min-height: 120px;
+        }
+
+        button {
+            padding: 10px 16px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .approve { background: #15803d; }
+        .edit { background: #2563eb; }
+        .reject { background: #dc2626; }
+
+        .hidden {
+            display: none;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Sales Outreach - Email Approval</h1>
+
+<p>Review drafts before sending emails.</p>
+
+<label>Reviewer name:</label>
+<input id="reviewer" placeholder="Enter your name">
+
+<div id="draftList">Loading drafts...</div>
+
+
+<script>
+
+async function loadDrafts() {
+
+    const response = await fetch("/api/drafts");
+    const drafts = await response.json();
+
+    const container = document.getElementById("draftList");
+    container.innerHTML = "";
+
+    if (drafts.length === 0) {
+        container.innerHTML = "No drafts found.";
+        return;
+    }
+
+    drafts.forEach(draft => {
+
+        const research = draft.research_notes
+            ? JSON.parse(draft.research_notes)
+            : {};
+
+        const summary = [
+            ...(research.news || []),
+            ...(research.products || []),
+            ...(research.pain_points || [])
+        ];
+
+        const card = document.createElement("div");
+        card.className = "draft-card";
+
+        card.innerHTML = `
+            <h2>${escapeHTML(draft.company)}</h2>
+
+            <p>Contact: ${escapeHTML(draft.contact_name)}</p>
+
+            <p class="status">
+                Status: ${escapeHTML(draft.status)}
+            </p>
+
+            <h3>Research Summary</h3>
+            <pre>${escapeHTML(summary.length
+                ? summary.join("\n")
+                : "No research available")}</pre>
+
+            <h3>Subject</h3>
+            <p>${escapeHTML(draft.subject)}</p>
+
+            <h3>Email Body</h3>
+            <pre>${escapeHTML(draft.body)}</pre>
+
+            <div class="${draft.status === "DRAFT" ? "" : "hidden"}">
+
+                <button class="approve"
+                    onclick="approveDraft(${draft.id})">
+                    Approve
+                </button>
+
+                <button class="edit"
+                    onclick="showEdit(${draft.id})">
+                    Edit and Approve
+                </button>
+
+                <button class="reject"
+                    onclick="rejectDraft(${draft.id})">
+                    Reject
+                </button>
+
+                <div id="edit-${draft.id}" class="hidden">
+
+                    <h3>Edit Email</h3>
+
+                    <input id="subject-${draft.id}"
+                        value="${escapeAttribute(draft.subject)}">
+
+                    <textarea id="body-${draft.id}">${escapeHTML(draft.body)}</textarea>
+
+                    <input id="editReason-${draft.id}"
+                        placeholder="Reason for editing">
+
+                    <button class="edit"
+                        onclick="editAndApprove(${draft.id})">
+                        Save and Approve
+                    </button>
+
+                </div>
+
+            </div>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function escapeAttribute(value) {
+    return escapeHTML(value);
+}
+
+
+function getReviewer() {
+    const reviewer = document.getElementById("reviewer").value.trim();
+
+    if (!reviewer) {
+        alert("Enter reviewer name first.");
+        return null;
+    }
+
+    return reviewer;
+}
+
+
+async function approveDraft(id) {
+
+    const reviewer = getReviewer();
+    if (!reviewer) return;
+
+    const reason = prompt("Approval reason:", "Reviewed and approved");
+    if (reason === null) return;
+
+    await sendRequest(`/api/drafts/${id}/approve`, {
+        reviewer, reason
+    });
+}
+
+
+function showEdit(id) {
+    document.getElementById(`edit-${id}`)
+        .classList.remove("hidden");
+}
+
+
+async function editAndApprove(id) {
+
+    const reviewer = getReviewer();
+    if (!reviewer) return;
+
+    const subject = document.getElementById(`subject-${id}`).value;
+    const body = document.getElementById(`body-${id}`).value;
+    const reason = document.getElementById(`editReason-${id}`).value;
+
+    await sendRequest(`/api/drafts/${id}/edit-approve`, {
+        reviewer, subject, body, reason
+    });
+}
+
+
+async function rejectDraft(id) {
+
+    const reviewer = getReviewer();
+    if (!reviewer) return;
+
+    const reason = prompt("Enter rejection reason:");
+
+    if (reason === null || !reason.trim()) {
+        alert("Rejection reason is required.");
+        return;
+    }
+
+    await sendRequest(`/api/drafts/${id}/reject`, {
+        reviewer, reason
+    });
+}
+
+
+async function sendRequest(url, data) {
+
+    try {
+
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.detail || "Request failed");
+            return;
+        }
+
+        alert(result.message);
+        loadDrafts();
+
+    } catch (error) {
+        alert("Server error: " + error.message);
+    }
+}
+
+
+loadDrafts();
+
+</script>
+
+</body>
+</html>

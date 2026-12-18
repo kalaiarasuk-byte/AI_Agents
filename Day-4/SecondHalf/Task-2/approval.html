@@ -1,0 +1,424 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CRM Email Approval</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 25px;
+        }
+
+        h1 {
+            color: #172554;
+        }
+
+        .summary {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .summary div {
+            background: white;
+            padding: 18px;
+            border-radius: 8px;
+            min-width: 120px;
+            box-shadow: 0 2px 6px #ddd;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px #ddd;
+        }
+
+        .research {
+            background: #eff6ff;
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        .email-body {
+            background: #f8fafc;
+            padding: 15px;
+            white-space: pre-wrap;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        .status {
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 5px;
+            background: #e2e8f0;
+        }
+
+        button {
+            border: none;
+            padding: 10px 15px;
+            margin: 5px 5px 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .approve {
+            background: #16a34a;
+        }
+
+        .edit {
+            background: #2563eb;
+        }
+
+        .reject {
+            background: #dc2626;
+        }
+
+        .send {
+            background: #7c3aed;
+        }
+
+        .refresh {
+            background: #334155;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+        }
+
+        .edit-panel {
+            display: none;
+            margin-top: 15px;
+            background: #eff6ff;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+
+        .success {
+            color: #15803d;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>CRM Email Approval Dashboard</h1>
+
+    <button class="refresh" onclick="loadDrafts()">
+        Refresh Drafts
+    </button>
+
+    <div class="summary">
+        <div>
+            <h2 id="total">0</h2>
+            Total Drafts
+        </div>
+
+        <div>
+            <h2 id="approved">0</h2>
+            Approved
+        </div>
+
+        <div>
+            <h2 id="rejected">0</h2>
+            Rejected
+        </div>
+
+        <div>
+            <h2 id="sent">0</h2>
+            Sent
+        </div>
+    </div>
+
+    <div id="message"></div>
+    <div id="draft-list"></div>
+
+    <script>
+        const API = "/api";
+
+        function escapeHTML(value) {
+            return String(value ?? "").replace(
+                /[&<>"']/g,
+                char => ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                })[char]
+            );
+        }
+
+        function showMessage(message, isError = false) {
+            const box = document.getElementById("message");
+
+            box.className = isError ? "error" : "success";
+            box.textContent = message;
+        }
+
+        async function loadDrafts() {
+            try {
+                const response = await fetch(`${API}/drafts`);
+
+                if (!response.ok) {
+                    throw new Error("Could not load drafts");
+                }
+
+                const drafts = await response.json();
+
+                document.getElementById("total").textContent =
+                    drafts.length;
+
+                document.getElementById("approved").textContent =
+                    drafts.filter(d => d.status === "APPROVED").length;
+
+                document.getElementById("rejected").textContent =
+                    drafts.filter(d => d.status === "REJECTED").length;
+
+                document.getElementById("sent").textContent =
+                    drafts.filter(d => d.status === "SENT").length;
+
+                const list = document.getElementById("draft-list");
+
+                list.innerHTML = "";
+
+                if (drafts.length === 0) {
+                    list.textContent = "No drafts found.";
+                    return;
+                }
+
+                drafts.forEach(draft => {
+                    const card = document.createElement("div");
+                    card.className = "card";
+
+                    const research = draft.research_notes
+                        ? JSON.parse(draft.research_notes)
+                        : {};
+
+                    const researchText = [
+                        ...(research.news || []),
+                        ...(research.products || []),
+                        ...(research.pain_points || [])
+                    ].join("\n");
+
+                    const isDraft = draft.status === "DRAFT";
+                    const isApproved = draft.status === "APPROVED";
+
+                    card.innerHTML = `
+                        <h2>${escapeHTML(draft.company)}</h2>
+
+                        <p>
+                            Contact:
+                            ${escapeHTML(draft.contact_name)}
+                        </p>
+
+                        <p>
+                            Status:
+                            <span class="status">
+                                ${escapeHTML(draft.status)}
+                            </span>
+                        </p>
+
+                        <h3>Research Summary</h3>
+
+                        <div class="research">
+                            ${escapeHTML(
+                                researchText || "No research available"
+                            )}
+                        </div>
+
+                        <h3>Email Subject</h3>
+                        <p>${escapeHTML(draft.subject)}</p>
+
+                        <h3>Email Body</h3>
+
+                        <div class="email-body">
+                            ${escapeHTML(draft.body)}
+                        </div>
+
+                        <div class="actions">
+                            ${isDraft ? `
+                                <button class="approve"
+                                    onclick="approveDraft(${draft.id})">
+                                    Approve
+                                </button>
+
+                                <button class="edit"
+                                    onclick="showEdit(${draft.id})">
+                                    Edit & Approve
+                                </button>
+
+                                <button class="reject"
+                                    onclick="rejectDraft(${draft.id})">
+                                    Reject
+                                </button>
+                            ` : ""}
+
+                            ${isApproved ? `
+                                <button class="send"
+                                    onclick="sendDraft(${draft.id})">
+                                    Send Email
+                                </button>
+                            ` : ""}
+                        </div>
+
+                        <div id="edit-${draft.id}"
+                             class="edit-panel">
+
+                            <h3>Edit Email</h3>
+
+                            <label>Subject</label>
+
+                            <input
+                                id="subject-${draft.id}"
+                                value="${escapeHTML(draft.subject)}"
+                            >
+
+                            <label>Body</label>
+
+                            <textarea
+                                id="body-${draft.id}"
+                                rows="10"
+                            >${escapeHTML(draft.body)}</textarea>
+
+                            <button class="edit"
+                                onclick="editApprove(${draft.id})">
+                                Save & Approve
+                            </button>
+                        </div>
+                    `;
+
+                    list.appendChild(card);
+                });
+
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        async function approveDraft(id) {
+            const reason = prompt(
+                "Approval reason:",
+                "Approved after review"
+            );
+
+            if (reason === null) return;
+
+            await sendAction(
+                `${API}/drafts/${id}/approve`,
+                {
+                    reviewer: "Admin",
+                    reason: reason
+                }
+            );
+        }
+
+        function showEdit(id) {
+            const panel = document.getElementById(`edit-${id}`);
+            panel.style.display = "block";
+        }
+
+        async function editApprove(id) {
+            const subject =
+                document.getElementById(`subject-${id}`).value;
+
+            const body =
+                document.getElementById(`body-${id}`).value;
+
+            await sendAction(
+                `${API}/drafts/${id}/edit-approve`,
+                {
+                    reviewer: "Admin",
+                    subject: subject,
+                    body: body,
+                    reason: "Email edited and approved"
+                }
+            );
+        }
+
+        async function rejectDraft(id) {
+            const reason = prompt("Enter rejection reason:");
+
+            if (reason === null) return;
+
+            if (reason.trim().length < 3) {
+                showMessage(
+                    "Please enter a rejection reason.",
+                    true
+                );
+                return;
+            }
+
+            await sendAction(
+                `${API}/drafts/${id}/reject`,
+                {
+                    reviewer: "Admin",
+                    reason: reason
+                }
+            );
+        }
+
+        async function sendDraft(id) {
+            if (!confirm("Send this approved email?")) {
+                return;
+            }
+
+            await sendAction(
+                `${API}/drafts/${id}/send`,
+                {}
+            );
+        }
+
+        async function sendAction(url, data) {
+            try {
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.detail || "Action failed"
+                    );
+                }
+
+                showMessage(
+                    result.message || "Action completed"
+                );
+
+                await loadDrafts();
+
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        loadDrafts();
+    </script>
+
+</body>
+</html>
